@@ -1,0 +1,1438 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>강아지 vs. 고양이 노이즈 환경 드롭아웃 신경망 시뮬레이션</title>
+  <style>
+    :root {
+      --bg: #f4f6f9;
+      --card: #ffffff;
+      --border: #dfe5ec;
+      --text: #1a2433;
+      --muted: #5a687a;
+      --primary: #2563eb;
+      --primary-hover: #1d4ed8;
+      --dog: #2563eb;
+      --cat: #ea580c;
+      --memo: #dc2626;
+      --overconf: #7c3aed;
+      --ok: #059669;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      padding: 20px;
+      font-family: "Pretendard", "Malgun Gothic", "Apple SD Gothic Neo", -apple-system, BlinkMacSystemFont, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+    }
+
+    .container {
+      max-width: 1160px;
+      margin: 0 auto;
+    }
+
+    header {
+      margin-bottom: 16px;
+    }
+
+    header h1 {
+      margin: 0 0 6px 0;
+      font-size: 1.45rem;
+      font-weight: 700;
+      color: #111827;
+    }
+
+    header p {
+      margin: 0;
+      font-size: 0.92rem;
+      color: var(--muted);
+    }
+
+    .panel {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 16px 18px;
+      box-shadow: 0 1px 3px rgba(15, 23, 42, 0.04);
+      margin-bottom: 16px;
+    }
+
+    .controls-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+      gap: 16px;
+      align-items: center;
+    }
+
+    .control-group {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .control-label {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 0.9rem;
+      font-weight: 600;
+    }
+
+    .control-value {
+      font-variant-numeric: tabular-nums;
+      color: var(--primary);
+      background: #eff6ff;
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-size: 0.85rem;
+    }
+
+    input[type="range"] {
+      width: 100%;
+      accent-color: var(--primary);
+      cursor: pointer;
+    }
+
+    .preset-row {
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+      margin-top: 2px;
+    }
+
+    .preset-btn {
+      border: 1px solid var(--border);
+      background: #f8fafc;
+      color: var(--text);
+      border-radius: 6px;
+      padding: 3px 8px;
+      font-size: 0.78rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+
+    .preset-btn:hover {
+      border-color: var(--primary);
+      color: var(--primary);
+    }
+
+    .preset-btn.active {
+      background: var(--primary);
+      border-color: var(--primary);
+      color: #fff;
+    }
+
+    .actions-group {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+      justify-content: flex-end;
+    }
+
+    .btn {
+      border: 1px solid var(--border);
+      background: #ffffff;
+      color: var(--text);
+      padding: 8px 14px;
+      border-radius: 8px;
+      font-size: 0.88rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+
+    .btn:hover {
+      background: #f1f5f9;
+    }
+
+    .btn-primary {
+      background: var(--primary);
+      border-color: var(--primary);
+      color: #fff;
+    }
+
+    .btn-primary:hover {
+      background: var(--primary-hover);
+    }
+
+    .checkbox-label {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 0.88rem;
+      font-weight: 500;
+      color: var(--text);
+      cursor: pointer;
+      padding: 6px 10px;
+      border-radius: 8px;
+      background: #f8fafc;
+      border: 1px solid var(--border);
+    }
+
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 12px;
+      margin-bottom: 16px;
+    }
+
+    @media (max-width: 780px) {
+      .kpi-grid {
+        grid-template-columns: repeat(2, 1fr);
+      }
+    }
+
+    .kpi-card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 14px 16px;
+      box-shadow: 0 1px 3px rgba(15, 23, 42, 0.04);
+    }
+
+    .kpi-title {
+      font-size: 0.8rem;
+      color: var(--muted);
+      font-weight: 600;
+      margin-bottom: 6px;
+    }
+
+    .kpi-value {
+      font-size: 1.5rem;
+      font-weight: 700;
+      font-variant-numeric: tabular-nums;
+      line-height: 1.2;
+    }
+
+    .kpi-sub {
+      font-size: 0.77rem;
+      color: var(--muted);
+      margin-top: 4px;
+    }
+
+    .viz-grid {
+      display: grid;
+      grid-template-columns: 1.05fr 1fr;
+      gap: 16px;
+      align-items: stretch;
+    }
+
+    @media (max-width: 920px) {
+      .viz-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .viz-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      gap: 8px;
+      margin-bottom: 10px;
+      flex-wrap: wrap;
+    }
+
+    .viz-title {
+      font-size: 1rem;
+      font-weight: 700;
+      margin: 0;
+    }
+
+    .viz-desc {
+      font-size: 0.8rem;
+      color: var(--muted);
+    }
+
+    .canvas-wrap {
+      position: relative;
+      width: 100%;
+    }
+
+    #boundaryCanvas {
+      width: 100%;
+      aspect-ratio: 1 / 1;
+      max-height: 460px;
+      display: block;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: #fff;
+      cursor: crosshair;
+    }
+
+    #chartCanvas {
+      width: 100%;
+      height: 390px;
+      display: block;
+      border-radius: 8px;
+      border: 1px solid #eef2f6;
+      background: #fff;
+      cursor: crosshair;
+    }
+
+    .legend {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px 14px;
+      margin-top: 10px;
+      font-size: 0.8rem;
+      color: var(--muted);
+      align-items: center;
+    }
+
+    .legend-item {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      user-select: none;
+    }
+
+    .legend-item.clickable {
+      cursor: pointer;
+      padding: 3px 7px;
+      border-radius: 6px;
+      border: 1px solid transparent;
+      transition: all 0.15s ease;
+    }
+
+    .legend-item.clickable:hover {
+      background: #f1f5f9;
+      border-color: var(--border);
+    }
+
+    .legend-item.hidden {
+      opacity: 0.4;
+      text-decoration: line-through;
+    }
+
+    .dot {
+      width: 11px;
+      height: 11px;
+      border-radius: 50%;
+      display: inline-block;
+      flex-shrink: 0;
+    }
+
+    .dot-noisy {
+      width: 13px;
+      height: 13px;
+      border-radius: 50%;
+      display: inline-block;
+      border: 2.5px solid #111827;
+      box-shadow: 0 0 0 1.5px #facc15;
+      flex-shrink: 0;
+    }
+
+    .square-mark {
+      width: 10px;
+      height: 10px;
+      display: inline-block;
+      border: 1.5px solid #1e293b;
+      background: #fff;
+      transform: rotate(45deg);
+      flex-shrink: 0;
+    }
+
+    .line-swatch {
+      width: 16px;
+      height: 3px;
+      border-radius: 2px;
+      display: inline-block;
+    }
+
+    .tooltip {
+      position: fixed;
+      pointer-events: none;
+      background: rgba(15, 23, 42, 0.94);
+      color: #f8fafc;
+      padding: 8px 11px;
+      border-radius: 8px;
+      font-size: 0.8rem;
+      line-height: 1.45;
+      box-shadow: 0 6px 18px rgba(0, 0, 0, 0.22);
+      z-index: 1000;
+      display: none;
+      max-width: 260px;
+    }
+
+    .status-note {
+      font-size: 0.82rem;
+      color: var(--muted);
+      margin-top: 8px;
+      padding: 8px 12px;
+      background: #f8fafc;
+      border-radius: 8px;
+      border: 1px solid #e5ebf3;
+    }
+
+    footer {
+      text-align: center;
+      font-size: 0.78rem;
+      color: var(--muted);
+      margin-top: 12px;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <h1>무작위 오분류(레이블 노이즈) 환경에서의 은닉층 드롭아웃 신경망 시뮬레이션</h1>
+      <p>가상 강아지·고양이 2차원 특징 데이터(훈련 120개 · 테스트 80개)를 미니 MLP(2 → 24 → 16 → 1)로 실시간 학습하며 과적합·오답 암기·예측 과신도를 비교합니다.</p>
+    </header>
+
+    <section class="panel">
+      <div class="controls-grid">
+        <div class="control-group">
+          <div class="control-label">
+            <span>은닉층 드롭아웃 비율</span>
+            <span class="control-value" id="dropoutVal">0%</span>
+          </div>
+          <input type="range" id="dropoutSlider" min="0" max="80" step="10" value="0" />
+          <div class="preset-row" id="dropoutPresets">
+            <button type="button" class="preset-btn active" data-val="0">0%</button>
+            <button type="button" class="preset-btn" data-val="20">20%</button>
+            <button type="button" class="preset-btn" data-val="40">40%</button>
+            <button type="button" class="preset-btn" data-val="60">60%</button>
+            <button type="button" class="preset-btn" data-val="80">80%</button>
+          </div>
+        </div>
+
+        <div class="control-group">
+          <div class="control-label">
+            <span>무작위 오분류(노이즈) 비율</span>
+            <span class="control-value" id="noiseVal">20%</span>
+          </div>
+          <input type="range" id="noiseSlider" min="0" max="40" step="5" value="20" />
+          <div style="font-size: 0.78rem; color: var(--muted);" id="noiseInfo">훈련 120개 중 24개 정답 반전</div>
+        </div>
+
+        <div class="actions-group">
+          <label class="checkbox-label">
+            <input type="checkbox" id="showTestToggle" />
+            <span>테스트 데이터 점 표시</span>
+          </label>
+          <button type="button" class="btn btn-primary" id="playPauseBtn">일시정지</button>
+          <button type="button" class="btn" id="resetBtn">초기화 및 재학습</button>
+        </div>
+      </div>
+    </section>
+
+    <section class="kpi-grid">
+      <div class="kpi-card">
+        <div class="kpi-title">현재 에포크 (Epoch)</div>
+        <div class="kpi-value" id="kpiEpoch">0 / 250</div>
+        <div class="kpi-sub" id="kpiState">학습 준비 중</div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-title">정상 테스트 정확도</div>
+        <div class="kpi-value" id="kpiTestAcc" style="color: var(--dog);">-</div>
+        <div class="kpi-sub" id="kpiTestSub">깨끗한 테스트 80개 기준</div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-title">오답 암기율</div>
+        <div class="kpi-value" id="kpiMemo" style="color: var(--memo);">-</div>
+        <div class="kpi-sub" id="kpiMemoSub">오분류 주입 샘플 기준</div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-title">오분류 예측 과신도</div>
+        <div class="kpi-value" id="kpiOverconf" style="color: var(--overconf);">-</div>
+        <div class="kpi-sub" id="kpiOverconfSub">오분류 샘플 평균 확신 확률</div>
+      </div>
+    </section>
+
+    <section class="viz-grid">
+      <div class="panel" style="margin-bottom: 0;">
+        <div class="viz-header">
+          <h2 class="viz-title">2차원 결정 경계 및 예측 확신도</h2>
+          <span class="viz-desc">점선: 실제 강아지·고양이 참 경계 / 배경 농도: 예측 확신도</span>
+        </div>
+        <div class="canvas-wrap">
+          <canvas id="boundaryCanvas"></canvas>
+        </div>
+        <div class="legend">
+          <span class="legend-item"><span class="dot" style="background: var(--dog);"></span>정상 강아지</span>
+          <span class="legend-item"><span class="dot" style="background: var(--cat);"></span>정상 고양이</span>
+          <span class="legend-item"><span class="dot-noisy" style="background: var(--cat);"></span>오분류 강아지(고양이 표기)</span>
+          <span class="legend-item"><span class="dot-noisy" style="background: var(--dog);"></span>오분류 고양이(강아지 표기)</span>
+          <span class="legend-item"><span class="square-mark"></span>테스트 샘플(표시 시)</span>
+        </div>
+      </div>
+
+      <div class="panel" style="margin-bottom: 0; display: flex; flex-direction: column; justify-content: space-between;">
+        <div>
+          <div class="viz-header">
+            <h2 class="viz-title">에포크별 지표 변화 추이</h2>
+            <span class="viz-desc">범례 클릭으로 곡선 표시/숨김 전환</span>
+          </div>
+          <div class="canvas-wrap">
+            <canvas id="chartCanvas"></canvas>
+          </div>
+          <div class="legend" id="chartLegend">
+            <span class="legend-item clickable" data-series="testAcc">
+              <span class="line-swatch" style="background: var(--dog);"></span>정상 테스트 정확도
+            </span>
+            <span class="legend-item clickable" data-series="memoRate">
+              <span class="line-swatch" style="background: var(--memo);"></span>오답 암기율
+            </span>
+            <span class="legend-item clickable" data-series="overconf">
+              <span class="line-swatch" style="background: var(--overconf);"></span>오분류 예측 과신도
+            </span>
+            <span class="legend-item clickable" data-series="cleanTrainAcc">
+              <span class="line-swatch" style="background: var(--ok);"></span>정상 훈련 정확도
+            </span>
+          </div>
+        </div>
+        <div class="status-note" id="diagnosisNote">
+          학습이 진행되면 현재 드롭아웃 조건의 과적합·균형·과소적합 경향이 여기에 요약됩니다.
+        </div>
+      </div>
+    </section>
+
+    <footer>
+      ※ 원리 탐색용 2차원 가상 특징 데이터 기반 실시간 MLP 시뮬레이션 (오프라인 HTML 단독 실행 지원)
+    </footer>
+  </div>
+
+  <div class="tooltip" id="tooltip"></div>
+
+  <script>
+    (function () {
+      const MAX_EPOCHS = 250;
+      const GRID_SIZE = 54;
+
+      // Seeded PRNG (Mulberry32) for consistent dataset & reproducible comparisons
+      function createRng(seed) {
+        let a = seed >>> 0;
+        return function () {
+          a |= 0;
+          a = (a + 0x6d2b79f5) | 0;
+          let t = Math.imul(a ^ (a >>> 15), 1 | a);
+          t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+          return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+        };
+      }
+
+      function trueBoundaryY(x) {
+        return 0.35 * Math.sin(2.6 * x) + 0.1 * x;
+      }
+
+      // Generate fixed 2D dog/cat dataset (120 train, 80 test) and apply balanced label noise
+      function buildDataset(noisePct) {
+        const rng = createRng(20260401);
+        const margin = 0.085;
+
+        function sampleClass(targetClass, count) {
+          const pts = [];
+          let guard = 0;
+          while (pts.length < count && guard < 10000) {
+            guard++;
+            const x = rng() * 1.9 - 0.95;
+            const y = rng() * 1.9 - 0.95;
+            const b = trueBoundaryY(x);
+            if (Math.abs(y - b) < margin) continue;
+            const actual = y < b ? 1 : 0; // 1 = 강아지, 0 = 고양이
+            if (actual === targetClass) {
+              pts.push({ x, y, trueLabel: actual, trainLabel: actual, isNoisy: false });
+            }
+          }
+          return pts;
+        }
+
+        const trainDogs = sampleClass(1, 60);
+        const trainCats = sampleClass(0, 60);
+        const testDogs = sampleClass(1, 40);
+        const testCats = sampleClass(0, 40);
+
+        const flipPerClass = Math.round((60 * noisePct) / 100);
+
+        // Deterministic Fisher-Yates shuffle for selecting noisy indices per class
+        const noiseRng = createRng(987654321);
+        function applyNoise(arr, k) {
+          const idxs = arr.map((_, i) => i);
+          for (let i = idxs.length - 1; i > 0; i--) {
+            const j = Math.floor(noiseRng() * (i + 1));
+            const tmp = idxs[i];
+            idxs[i] = idxs[j];
+            idxs[j] = tmp;
+          }
+          for (let i = 0; i < k; i++) {
+            const item = arr[idxs[i]];
+            item.trainLabel = 1 - item.trueLabel;
+            item.isNoisy = true;
+          }
+        }
+
+        applyNoise(trainDogs, flipPerClass);
+        applyNoise(trainCats, flipPerClass);
+
+        const train = trainDogs.concat(trainCats);
+        const test = testDogs.concat(testCats);
+        return { train, test, noisyCount: flipPerClass * 2 };
+      }
+
+      // Real-time MLP (2 -> 24 -> 16 -> 1) with Inverted Dropout & Adam optimizer
+      class MLP {
+        constructor(seed) {
+          this.rng = createRng(seed);
+          this.inDim = 2;
+          this.h1Dim = 24;
+          this.h2Dim = 16;
+          this.outDim = 1;
+          this.lr = 0.03;
+          this.beta1 = 0.9;
+          this.beta2 = 0.999;
+          this.eps = 1e-8;
+          this.t = 0;
+
+          this.W1 = this._initMat(this.h1Dim, this.inDim, Math.sqrt(1 / this.inDim));
+          this.b1 = new Float64Array(this.h1Dim);
+          this.W2 = this._initMat(this.h2Dim, this.h1Dim, Math.sqrt(1 / this.h1Dim));
+          this.b2 = new Float64Array(this.h2Dim);
+          this.W3 = this._initMat(this.outDim, this.h2Dim, Math.sqrt(1 / this.h2Dim));
+          this.b3 = new Float64Array(this.outDim);
+
+          // Adam moment buffers
+          this.m = {
+            W1: new Float64Array(this.W1.length),
+            b1: new Float64Array(this.b1.length),
+            W2: new Float64Array(this.W2.length),
+            b2: new Float64Array(this.b2.length),
+            W3: new Float64Array(this.W3.length),
+            b3: new Float64Array(this.b3.length),
+          };
+          this.v = {
+            W1: new Float64Array(this.W1.length),
+            b1: new Float64Array(this.b1.length),
+            W2: new Float64Array(this.W2.length),
+            b2: new Float64Array(this.b2.length),
+            W3: new Float64Array(this.W3.length),
+            b3: new Float64Array(this.b3.length),
+          };
+        }
+
+        _randn() {
+          let u = 0, v = 0;
+          while (u === 0) u = this.rng();
+          while (v === 0) v = this.rng();
+          return Math.sqrt(-2.0 * Math.log(u)) * Math.cos(2.0 * Math.PI * v);
+        }
+
+        _initMat(rows, cols, scale) {
+          const arr = new Float64Array(rows * cols);
+          for (let i = 0; i < arr.length; i++) {
+            arr[i] = this._randn() * scale;
+          }
+          return arr;
+        }
+
+        predictOne(x, y) {
+          const h1 = new Float64Array(this.h1Dim);
+          for (let i = 0; i < this.h1Dim; i++) {
+            const z = this.W1[i * 2] * x + this.W1[i * 2 + 1] * y + this.b1[i];
+            h1[i] = Math.tanh(z);
+          }
+          const h2 = new Float64Array(this.h2Dim);
+          for (let i = 0; i < this.h2Dim; i++) {
+            let z = this.b2[i];
+            const row = i * this.h1Dim;
+            for (let j = 0; j < this.h1Dim; j++) {
+              z += this.W2[row + j] * h1[j];
+            }
+            h2[i] = Math.tanh(z);
+          }
+          let z3 = this.b3[0];
+          for (let j = 0; j < this.h2Dim; j++) {
+            z3 += this.W3[j] * h2[j];
+          }
+          const clipped = Math.max(-30, Math.min(30, z3));
+          return 1 / (1 + Math.exp(-clipped));
+        }
+
+        trainEpoch(samples, dropoutRate) {
+          const n = samples.length;
+          const keepProb = Math.max(0.05, 1 - dropoutRate);
+          const invScale = dropoutRate > 0 ? 1 / keepProb : 1;
+
+          const gW1 = new Float64Array(this.W1.length);
+          const gb1 = new Float64Array(this.b1.length);
+          const gW2 = new Float64Array(this.W2.length);
+          const gb2 = new Float64Array(this.b2.length);
+          const gW3 = new Float64Array(this.W3.length);
+          const gb3 = new Float64Array(this.b3.length);
+
+          const h1 = new Float64Array(this.h1Dim);
+          const d1Mask = new Float64Array(this.h1Dim);
+          const h2 = new Float64Array(this.h2Dim);
+          const d2Mask = new Float64Array(this.h2Dim);
+          const dh2 = new Float64Array(this.h2Dim);
+          const dh1 = new Float64Array(this.h1Dim);
+
+          for (let s = 0; s < n; s++) {
+            const pt = samples[s];
+            const x = pt.x;
+            const y = pt.y;
+            const target = pt.trainLabel;
+
+            // Layer 1 forward + Inverted Dropout
+            for (let i = 0; i < this.h1Dim; i++) {
+              const z = this.W1[i * 2] * x + this.W1[i * 2 + 1] * y + this.b1[i];
+              const a = Math.tanh(z);
+              const keep = dropoutRate === 0 || this.rng() < keepProb ? invScale : 0;
+              d1Mask[i] = keep;
+              h1[i] = a * keep;
+            }
+
+            // Layer 2 forward + Inverted Dropout
+            for (let i = 0; i < this.h2Dim; i++) {
+              let z = this.b2[i];
+              const row = i * this.h1Dim;
+              for (let j = 0; j < this.h1Dim; j++) {
+                z += this.W2[row + j] * h1[j];
+              }
+              const a = Math.tanh(z);
+              const keep = dropoutRate === 0 || this.rng() < keepProb ? invScale : 0;
+              d2Mask[i] = keep;
+              h2[i] = a * keep;
+            }
+
+            // Output forward
+            let z3 = this.b3[0];
+            for (let j = 0; j < this.h2Dim; j++) {
+              z3 += this.W3[j] * h2[j];
+            }
+            const clipped = Math.max(-30, Math.min(30, z3));
+            const p = 1 / (1 + Math.exp(-clipped));
+
+            // Backprop (BCE + sigmoid => dz3 = p - target)
+            const dz3 = p - target;
+            gb3[0] += dz3;
+            for (let j = 0; j < this.h2Dim; j++) {
+              gW3[j] += dz3 * h2[j];
+              dh2[j] = dz3 * this.W3[j] * d2Mask[j];
+            }
+
+            // Layer 2 backprop
+            dh1.fill(0);
+            for (let i = 0; i < this.h2Dim; i++) {
+              if (d2Mask[i] === 0) continue;
+              const rawA2 = h2[i] / d2Mask[i];
+              const dz2 = dh2[i] * (1 - rawA2 * rawA2);
+              gb2[i] += dz2;
+              const row = i * this.h1Dim;
+              for (let j = 0; j < this.h1Dim; j++) {
+                gW2[row + j] += dz2 * h1[j];
+                dh1[j] += dz2 * this.W2[row + j];
+              }
+            }
+
+            // Layer 1 backprop
+            for (let i = 0; i < this.h1Dim; i++) {
+              if (d1Mask[i] === 0) continue;
+              const rawA1 = h1[i] / d1Mask[i];
+              const dz1 = dh1[i] * d1Mask[i] * (1 - rawA1 * rawA1);
+              gb1[i] += dz1;
+              gW1[i * 2] += dz1 * x;
+              gW1[i * 2 + 1] += dz1 * y;
+            }
+          }
+
+          // Adam step
+          this.t += 1;
+          const invN = 1 / n;
+          this._adamUpdate(this.W1, gW1, this.m.W1, this.v.W1, invN);
+          this._adamUpdate(this.b1, gb1, this.m.b1, this.v.b1, invN);
+          this._adamUpdate(this.W2, gW2, this.m.W2, this.v.W2, invN);
+          this._adamUpdate(this.b2, gb2, this.m.b2, this.v.b2, invN);
+          this._adamUpdate(this.W3, gW3, this.m.W3, this.v.W3, invN);
+          this._adamUpdate(this.b3, gb3, this.m.b3, this.v.b3, invN);
+        }
+
+        _adamUpdate(param, grad, m, v, invN) {
+          const b1 = this.beta1;
+          const b2 = this.beta2;
+          const b1Corr = 1 - Math.pow(b1, this.t);
+          const b2Corr = 1 - Math.pow(b2, this.t);
+          for (let i = 0; i < param.length; i++) {
+            const g = grad[i] * invN;
+            m[i] = b1 * m[i] + (1 - b1) * g;
+            v[i] = b2 * v[i] + (1 - b2) * g * g;
+            const mHat = m[i] / b1Corr;
+            const vHat = v[i] / b2Corr;
+            param[i] -= (this.lr * mHat) / (Math.sqrt(vHat) + this.eps);
+          }
+        }
+      }
+
+      // Application State
+      const state = {
+        dropoutPct: 0,
+        noisePct: 20,
+        showTest: false,
+        running: true,
+        epoch: 0,
+        dataset: null,
+        model: null,
+        history: [],
+        visibleSeries: {
+          testAcc: true,
+          memoRate: true,
+          overconf: true,
+          cleanTrainAcc: false,
+        },
+        rafId: null,
+      };
+
+      // DOM elements
+      const dropoutSlider = document.getElementById("dropoutSlider");
+      const noiseSlider = document.getElementById("noiseSlider");
+      const dropoutVal = document.getElementById("dropoutVal");
+      const noiseVal = document.getElementById("noiseVal");
+      const noiseInfo = document.getElementById("noiseInfo");
+      const showTestToggle = document.getElementById("showTestToggle");
+      const playPauseBtn = document.getElementById("playPauseBtn");
+      const resetBtn = document.getElementById("resetBtn");
+      const presetBtns = document.querySelectorAll(".preset-btn");
+
+      const kpiEpoch = document.getElementById("kpiEpoch");
+      const kpiState = document.getElementById("kpiState");
+      const kpiTestAcc = document.getElementById("kpiTestAcc");
+      const kpiTestSub = document.getElementById("kpiTestSub");
+      const kpiMemo = document.getElementById("kpiMemo");
+      const kpiMemoSub = document.getElementById("kpiMemoSub");
+      const kpiOverconf = document.getElementById("kpiOverconf");
+      const kpiOverconfSub = document.getElementById("kpiOverconfSub");
+      const diagnosisNote = document.getElementById("diagnosisNote");
+
+      const boundaryCanvas = document.getElementById("boundaryCanvas");
+      const bCtx = boundaryCanvas.getContext("2d");
+      const chartCanvas = document.getElementById("chartCanvas");
+      const cCtx = chartCanvas.getContext("2d");
+      const tooltip = document.getElementById("tooltip");
+
+      // Sync legend initial state
+      document.querySelectorAll("#chartLegend .legend-item").forEach((el) => {
+        const key = el.dataset.series;
+        if (!state.visibleSeries[key]) el.classList.add("hidden");
+        el.addEventListener("click", () => {
+          state.visibleSeries[key] = !state.visibleSeries[key];
+          el.classList.toggle("hidden", !state.visibleSeries[key]);
+          drawChart();
+        });
+      });
+
+      function evaluateMetrics() {
+        const { train, test } = state.dataset;
+        let testCorrect = 0;
+        let testErrors = 0;
+        let overconfSum = 0;
+
+        for (let i = 0; i < test.length; i++) {
+          const pt = test[i];
+          const p = state.model.predictOne(pt.x, pt.y);
+          const pred = p >= 0.5 ? 1 : 0;
+          pt.lastProb = p;
+          if (pred === pt.trueLabel) {
+            testCorrect++;
+          } else {
+            testErrors++;
+            overconfSum += Math.max(p, 1 - p);
+          }
+        }
+
+        let cleanTotal = 0;
+        let cleanCorrect = 0;
+        let noisyTotal = 0;
+        let noisyMemo = 0;
+
+        for (let i = 0; i < train.length; i++) {
+          const pt = train[i];
+          const p = state.model.predictOne(pt.x, pt.y);
+          const pred = p >= 0.5 ? 1 : 0;
+          pt.lastProb = p;
+          if (pt.isNoisy) {
+            noisyTotal++;
+            if (pred === pt.trainLabel) noisyMemo++;
+          } else {
+            cleanTotal++;
+            if (pred === pt.trueLabel) cleanCorrect++;
+          }
+        }
+
+        return {
+          epoch: state.epoch,
+          testAcc: (testCorrect / test.length) * 100,
+          testErrors,
+          memoRate: noisyTotal > 0 ? (noisyMemo / noisyTotal) * 100 : null,
+          noisyMemo,
+          noisyTotal,
+          overconf: testErrors > 0 ? (overconfSum / testErrors) * 100 : null,
+          cleanTrainAcc: cleanTotal > 0 ? (cleanCorrect / cleanTotal) * 100 : 0,
+        };
+      }
+
+      function updateKPIs(m) {
+        kpiEpoch.textContent = `${m.epoch} / ${MAX_EPOCHS}`;
+        kpiState.textContent =
+          m.epoch >= MAX_EPOCHS
+            ? "학습 완료"
+            : state.running
+            ? "실시간 역전파 학습 중..."
+            : "일시정지됨";
+
+        kpiTestAcc.textContent = `${m.testAcc.toFixed(1)}%`;
+        kpiTestSub.textContent = `테스트 80개 중 ${80 - m.testErrors}개 정답 (오분류 ${m.testErrors}건)`;
+
+        if (m.memoRate === null) {
+          kpiMemo.textContent = "해당 없음";
+          kpiMemoSub.textContent = "노이즈 0% (정상 대조 환경)";
+        } else {
+          kpiMemo.textContent = `${m.memoRate.toFixed(1)}%`;
+          kpiMemoSub.textContent = `오분류 ${m.noisyTotal}개 중 ${m.noisyMemo}개 암기`;
+        }
+
+        if (m.overconf === null) {
+          kpiOverconf.textContent = "오류 없음";
+          kpiOverconfSub.textContent = "테스트 오분류 0건 (분모 0)";
+        } else {
+          kpiOverconf.textContent = `${m.overconf.toFixed(1)}%`;
+          kpiOverconfSub.textContent = `오분류 ${m.testErrors}건의 평균 확신 확률`;
+        }
+
+        // Update concise interpretation note
+        if (state.noisePct === 0) {
+          diagnosisNote.textContent =
+            "현재 노이즈가 없는 정상 학습 대조 환경입니다. 드롭아웃 비율을 과도하게 높이면 정상 경계 학습까지 둔화되는지 비교해 볼 수 있습니다.";
+        } else if (state.dropoutPct <= 10) {
+          diagnosisNote.textContent =
+            "드롭아웃이 낮거나 미적용 상태입니다. 학습 후반으로 갈수록 결정 경계가 오분류 점 주변을 억지로 감싸며 오답 암기율과 예측 과신도가 높아지는 과적합 양상을 관찰할 수 있습니다.";
+        } else if (state.dropoutPct <= 50) {
+          diagnosisNote.textContent =
+            "적정 드롭아웃 탐색 구간입니다. 노이즈 점에 의한 경계 일그러짐이 억제되면서 정상 테스트 정확도와 예측 신뢰성이 균형 있게 개선되는 경향을 보입니다.";
+        } else {
+          diagnosisNote.textContent =
+            "고드롭아웃(60~80%) 구간입니다. 오답 암기는 강하게 억제되지만 은닉층 뉴런이 과도하게 비활성화되어 정상 패턴 표현력이 떨어지는 과소적합 경향이 나타날 수 있습니다.";
+        }
+      }
+
+      // Draw 2D decision boundary + points
+      function setupHiDPI(canvas, cssW, cssH) {
+        const dpr = window.devicePixelRatio || 1;
+        canvas.width = Math.round(cssW * dpr);
+        canvas.height = Math.round(cssH * dpr);
+        const ctx = canvas.getContext("2d");
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        return { w: cssW, h: cssH };
+      }
+
+      const bPad = { left: 46, right: 16, top: 16, bottom: 42 };
+
+      function dataToCanvas(x, y, w, h) {
+        const pw = w - bPad.left - bPad.right;
+        const ph = h - bPad.top - bPad.bottom;
+        const cx = bPad.left + ((x + 1) / 2) * pw;
+        const cy = bPad.top + ((1 - y) / 2) * ph;
+        return { cx, cy };
+      }
+
+      function drawBoundary() {
+        const rect = boundaryCanvas.getBoundingClientRect();
+        if (rect.width < 10) return;
+        const { w, h } = setupHiDPI(boundaryCanvas, rect.width, rect.height);
+        const pw = w - bPad.left - bPad.right;
+        const ph = h - bPad.top - bPad.bottom;
+
+        bCtx.clearRect(0, 0, w, h);
+
+        // Background probability heatmap
+        const cellW = pw / GRID_SIZE;
+        const cellH = ph / GRID_SIZE;
+        for (let gx = 0; gx < GRID_SIZE; gx++) {
+          const x = -1 + ((gx + 0.5) / GRID_SIZE) * 2;
+          for (let gy = 0; gy < GRID_SIZE; gy++) {
+            const y = 1 - ((gy + 0.5) / GRID_SIZE) * 2;
+            const p = state.model.predictOne(x, y); // prob of Dog (1)
+            const conf = Math.abs(p - 0.5) * 2; // 0 at boundary, 1 at high confidence
+            const alpha = 0.08 + conf * 0.42;
+            if (p >= 0.5) {
+              bCtx.fillStyle = `rgba(37, 99, 235, ${alpha.toFixed(3)})`;
+            } else {
+              bCtx.fillStyle = `rgba(234, 88, 12, ${alpha.toFixed(3)})`;
+            }
+            bCtx.fillRect(
+              bPad.left + gx * cellW,
+              bPad.top + gy * cellH,
+              cellW + 0.6,
+              cellH + 0.6
+            );
+          }
+        }
+
+        // Plot frame & light grid
+        bCtx.strokeStyle = "rgba(100, 116, 139, 0.2)";
+        bCtx.lineWidth = 1;
+        for (let v = -0.5; v <= 0.5; v += 0.5) {
+          const p1 = dataToCanvas(v, -1, w, h);
+          const p2 = dataToCanvas(v, 1, w, h);
+          bCtx.beginPath();
+          bCtx.moveTo(p1.cx, p1.cy);
+          bCtx.lineTo(p2.cx, p2.cy);
+          bCtx.stroke();
+
+          const q1 = dataToCanvas(-1, v, w, h);
+          const q2 = dataToCanvas(1, v, w, h);
+          bCtx.beginPath();
+          bCtx.moveTo(q1.cx, q1.cy);
+          bCtx.lineTo(q2.cx, q2.cy);
+          bCtx.stroke();
+        }
+
+        // True boundary dashed curve
+        bCtx.save();
+        bCtx.beginPath();
+        bCtx.rect(bPad.left, bPad.top, pw, ph);
+        bCtx.clip();
+        bCtx.strokeStyle = "#1e293b";
+        bCtx.lineWidth = 1.8;
+        bCtx.setLineDash([5, 5]);
+        bCtx.beginPath();
+        for (let i = 0; i <= 100; i++) {
+          const x = -1 + (i / 100) * 2;
+          const y = trueBoundaryY(x);
+          const pt = dataToCanvas(x, y, w, h);
+          if (i === 0) bCtx.moveTo(pt.cx, pt.cy);
+          else bCtx.lineTo(pt.cx, pt.cy);
+        }
+        bCtx.stroke();
+        bCtx.restore();
+
+        // Draw training points (normal first, noisy on top)
+        const { train, test } = state.dataset;
+        for (let pass = 0; pass < 2; pass++) {
+          for (let i = 0; i < train.length; i++) {
+            const pt = train[i];
+            if ((pass === 0 && pt.isNoisy) || (pass === 1 && !pt.isNoisy)) continue;
+            const { cx, cy } = dataToCanvas(pt.x, pt.y, w, h);
+            const fillColor = pt.trainLabel === 1 ? "#2563eb" : "#ea580c";
+
+            if (pt.isNoisy) {
+              // Yellow halo + dark border for noisy label
+              bCtx.beginPath();
+              bCtx.arc(cx, cy, 7.2, 0, Math.PI * 2);
+              bCtx.fillStyle = "#facc15";
+              bCtx.fill();
+
+              bCtx.beginPath();
+              bCtx.arc(cx, cy, 5.2, 0, Math.PI * 2);
+              bCtx.fillStyle = fillColor;
+              bCtx.fill();
+              bCtx.lineWidth = 1.8;
+              bCtx.strokeStyle = "#111827";
+              bCtx.stroke();
+            } else {
+              bCtx.beginPath();
+              bCtx.arc(cx, cy, 4.4, 0, Math.PI * 2);
+              bCtx.fillStyle = fillColor;
+              bCtx.fill();
+              bCtx.lineWidth = 1.2;
+              bCtx.strokeStyle = "#ffffff";
+              bCtx.stroke();
+            }
+          }
+        }
+
+        // Optional clean test points (diamonds)
+        if (state.showTest) {
+          for (let i = 0; i < test.length; i++) {
+            const pt = test[i];
+            const { cx, cy } = dataToCanvas(pt.x, pt.y, w, h);
+            const pred = (pt.lastProb ?? 0.5) >= 0.5 ? 1 : 0;
+            const wrong = pred !== pt.trueLabel;
+
+            bCtx.save();
+            bCtx.translate(cx, cy);
+            bCtx.rotate(Math.PI / 4);
+            const s = wrong ? 5.2 : 4.2;
+            bCtx.fillStyle = pt.trueLabel === 1 ? "#60a5fa" : "#fb923c";
+            bCtx.fillRect(-s, -s, s * 2, s * 2);
+            bCtx.lineWidth = wrong ? 2.2 : 1.3;
+            bCtx.strokeStyle = wrong ? "#dc2626" : "#0f172a";
+            bCtx.strokeRect(-s, -s, s * 2, s * 2);
+            bCtx.restore();
+          }
+        }
+
+        // Border & axis labels
+        bCtx.strokeStyle = "#94a3b8";
+        bCtx.lineWidth = 1;
+        bCtx.strokeRect(bPad.left, bPad.top, pw, ph);
+
+        bCtx.fillStyle = "#475569";
+        bCtx.font = "11px sans-serif";
+        bCtx.textAlign = "center";
+        bCtx.fillText("-1.0", bPad.left, h - 24);
+        bCtx.fillText("0.0", bPad.left + pw / 2, h - 24);
+        bCtx.fillText("1.0", bPad.left + pw, h - 24);
+        bCtx.font = "600 12px sans-serif";
+        bCtx.fillText("주둥이 길이 지수 (x)", bPad.left + pw / 2, h - 7);
+
+        bCtx.textAlign = "right";
+        bCtx.font = "11px sans-serif";
+        bCtx.fillText("1.0", bPad.left - 6, bPad.top + 8);
+        bCtx.fillText("0.0", bPad.left - 6, bPad.top + ph / 2 + 4);
+        bCtx.fillText("-1.0", bPad.left - 6, bPad.top + ph);
+
+        bCtx.save();
+        bCtx.translate(13, bPad.top + ph / 2);
+        bCtx.rotate(-Math.PI / 2);
+        bCtx.textAlign = "center";
+        bCtx.font = "600 12px sans-serif";
+        bCtx.fillText("귀 모양·체형 지수 (y)", 0, 0);
+        bCtx.restore();
+      }
+
+      // Draw real-time epoch multi-line chart
+      const cPad = { left: 46, right: 16, top: 18, bottom: 38 };
+      let hoverEpoch = null;
+
+      function drawChart() {
+        const rect = chartCanvas.getBoundingClientRect();
+        if (rect.width < 10) return;
+        const { w, h } = setupHiDPI(chartCanvas, rect.width, rect.height);
+        const pw = w - cPad.left - cPad.right;
+        const ph = h - cPad.top - cPad.bottom;
+
+        cCtx.clearRect(0, 0, w, h);
+
+        // Horizontal grid & Y labels
+        cCtx.font = "11px sans-serif";
+        cCtx.textAlign = "right";
+        for (let pct = 0; pct <= 100; pct += 20) {
+          const y = cPad.top + ph - (pct / 100) * ph;
+          cCtx.strokeStyle = pct === 0 ? "#94a3b8" : "#e2e8f0";
+          cCtx.lineWidth = 1;
+          cCtx.beginPath();
+          cCtx.moveTo(cPad.left, y);
+          cCtx.lineTo(cPad.left + pw, y);
+          cCtx.stroke();
+
+          cCtx.fillStyle = "#64748b";
+          cCtx.fillText(`${pct}%`, cPad.left - 6, y + 4);
+        }
+
+        // Vertical grid & X labels
+        cCtx.textAlign = "center";
+        for (let ep = 0; ep <= MAX_EPOCHS; ep += 50) {
+          const x = cPad.left + (ep / MAX_EPOCHS) * pw;
+          cCtx.strokeStyle = ep === 0 ? "#94a3b8" : "#f1f5f9";
+          cCtx.lineWidth = 1;
+          cCtx.beginPath();
+          cCtx.moveTo(x, cPad.top);
+          cCtx.lineTo(x, cPad.top + ph);
+          cCtx.stroke();
+
+          cCtx.fillStyle = "#64748b";
+          cCtx.fillText(`${ep}`, x, cPad.top + ph + 16);
+        }
+
+        cCtx.fillStyle = "#475569";
+        cCtx.font = "600 12px sans-serif";
+        cCtx.fillText("학습 에포크 (Epoch)", cPad.left + pw / 2, h - 6);
+
+        const seriesDefs = [
+          { key: "testAcc", color: "#2563eb", width: 2.4 },
+          { key: "memoRate", color: "#dc2626", width: 2.2 },
+          { key: "overconf", color: "#7c3aed", width: 2.0 },
+          { key: "cleanTrainAcc", color: "#059669", width: 1.8 },
+        ];
+
+        for (const s of seriesDefs) {
+          if (!state.visibleSeries[s.key]) continue;
+          cCtx.strokeStyle = s.color;
+          cCtx.lineWidth = s.width;
+          cCtx.beginPath();
+          let started = false;
+          for (let i = 0; i < state.history.length; i++) {
+            const rec = state.history[i];
+            const val = rec[s.key];
+            if (val === null || val === undefined || Number.isNaN(val)) {
+              started = false;
+              continue;
+            }
+            const x = cPad.left + (rec.epoch / MAX_EPOCHS) * pw;
+            const y = cPad.top + ph - (Math.max(0, Math.min(100, val)) / 100) * ph;
+            if (!started) {
+              cCtx.moveTo(x, y);
+              started = true;
+            } else {
+              cCtx.lineTo(x, y);
+            }
+          }
+          cCtx.stroke();
+        }
+
+        // Hover vertical guide & markers
+        if (hoverEpoch !== null && state.history.length > 0) {
+          const rec = state.history.find((r) => r.epoch === hoverEpoch);
+          if (rec) {
+            const x = cPad.left + (rec.epoch / MAX_EPOCHS) * pw;
+            cCtx.strokeStyle = "rgba(15, 23, 42, 0.35)";
+            cCtx.lineWidth = 1;
+            cCtx.setLineDash([4, 4]);
+            cCtx.beginPath();
+            cCtx.moveTo(x, cPad.top);
+            cCtx.lineTo(x, cPad.top + ph);
+            cCtx.stroke();
+            cCtx.setLineDash([]);
+
+            for (const s of seriesDefs) {
+              if (!state.visibleSeries[s.key]) continue;
+              const val = rec[s.key];
+              if (val === null || val === undefined) continue;
+              const y = cPad.top + ph - (Math.max(0, Math.min(100, val)) / 100) * ph;
+              cCtx.beginPath();
+              cCtx.arc(x, y, 4, 0, Math.PI * 2);
+              cCtx.fillStyle = s.color;
+              cCtx.fill();
+              cCtx.lineWidth = 1.5;
+              cCtx.strokeStyle = "#fff";
+              cCtx.stroke();
+            }
+          }
+        }
+      }
+
+      // Hover interactions
+      boundaryCanvas.addEventListener("mousemove", (e) => {
+        const rect = boundaryCanvas.getBoundingClientRect();
+        const mx = e.clientX - rect.left;
+        const my = e.clientY - rect.top;
+
+        let nearest = null;
+        let minDist = 13;
+        const candidates = state.showTest
+          ? state.dataset.train.map((p) => ({ pt: p, isTest: false })).concat(
+              state.dataset.test.map((p) => ({ pt: p, isTest: true }))
+            )
+          : state.dataset.train.map((p) => ({ pt: p, isTest: false }));
+
+        for (const item of candidates) {
+          const { cx, cy } = dataToCanvas(item.pt.x, item.pt.y, rect.width, rect.height);
+          const d = Math.hypot(mx - cx, my - cy);
+          if (d < minDist) {
+            minDist = d;
+            nearest = item;
+          }
+        }
+
+        if (!nearest) {
+          tooltip.style.display = "none";
+          return;
+        }
+
+        const { pt, isTest } = nearest;
+        const pDog = pt.lastProb ?? state.model.predictOne(pt.x, pt.y);
+        const predLabel = pDog >= 0.5 ? 1 : 0;
+        const predName = predLabel === 1 ? "강아지" : "고양이";
+        const conf = Math.max(pDog, 1 - pDog) * 100;
+        const trueName = pt.trueLabel === 1 ? "강아지" : "고양이";
+        const trainName = pt.trainLabel === 1 ? "강아지" : "고양이";
+
+        let statusText = "";
+        if (isTest) {
+          statusText = predLabel === pt.trueLabel ? "정상 분류 (정답)" : "테스트 오분류";
+        } else if (pt.isNoisy) {
+          statusText = predLabel === pt.trainLabel ? "오답 암기 상태" : "오답 암기 억제 (실제 정답 유지)";
+        } else {
+          statusText = predLabel === pt.trueLabel ? "정상 분류" : "훈련 오분류";
+        }
+
+        tooltip.innerHTML = `
+          <div style="font-weight:700; margin-bottom:3px;">${isTest ? "테스트 데이터 (정상)" : pt.isNoisy ? "훈련 데이터 (오분류 주입)" : "훈련 데이터 (정상)"}</div>
+          <div>실제 동물: <b>${trueName}</b></div>
+          ${!isTest ? `<div>학습 레이블: <b>${trainName}</b>${pt.isNoisy ? " (반전됨)" : ""}</div>` : ""}
+          <div>모델 예측: <b>${predName} (${conf.toFixed(1)}%)</b></div>
+          <div>판정 상태: <b>${statusText}</b></div>
+        `;
+        tooltip.style.display = "block";
+        tooltip.style.left = `${Math.min(window.innerWidth - 270, e.clientX + 14)}px`;
+        tooltip.style.top = `${Math.max(10, e.clientY - 24)}px`;
+      });
+
+      boundaryCanvas.addEventListener("mouseleave", () => {
+        tooltip.style.display = "none";
+      });
+
+      chartCanvas.addEventListener("mousemove", (e) => {
+        if (state.history.length === 0) return;
+        const rect = chartCanvas.getBoundingClientRect();
+        const mx = e.clientX - rect.left;
+        const pw = rect.width - cPad.left - cPad.right;
+        if (mx < cPad.left || mx > cPad.left + pw) {
+          hoverEpoch = null;
+          tooltip.style.display = "none";
+          drawChart();
+          return;
+        }
+        const approxEp = Math.round(((mx - cPad.left) / pw) * MAX_EPOCHS);
+        let closest = state.history[0];
+        let bestDiff = Math.abs(closest.epoch - approxEp);
+        for (let i = 1; i < state.history.length; i++) {
+          const diff = Math.abs(state.history[i].epoch - approxEp);
+          if (diff < bestDiff) {
+            bestDiff = diff;
+            closest = state.history[i];
+          }
+        }
+        hoverEpoch = closest.epoch;
+        drawChart();
+
+        tooltip.innerHTML = `
+          <div style="font-weight:700; margin-bottom:4px;">Epoch ${closest.epoch}</div>
+          <div>정상 테스트 정확도: <b>${closest.testAcc.toFixed(1)}%</b></div>
+          <div>오답 암기율: <b>${closest.memoRate === null ? "해당 없음" : closest.memoRate.toFixed(1) + "%"}</b></div>
+          <div>오분류 예측 과신도: <b>${closest.overconf === null ? "오류 없음 (0건)" : closest.overconf.toFixed(1) + "%"}</b></div>
+          <div>정상 훈련 정확도: <b>${closest.cleanTrainAcc.toFixed(1)}%</b></div>
+        `;
+        tooltip.style.display = "block";
+        tooltip.style.left = `${Math.min(window.innerWidth - 270, e.clientX + 14)}px`;
+        tooltip.style.top = `${Math.max(10, e.clientY - 24)}px`;
+      });
+
+      chartCanvas.addEventListener("mouseleave", () => {
+        hoverEpoch = null;
+        tooltip.style.display = "none";
+        drawChart();
+      });
+
+      // Simulation lifecycle
+      function resetSimulation(autoStart = true) {
+        if (state.rafId) {
+          cancelAnimationFrame(state.rafId);
+          state.rafId = null;
+        }
+        state.dataset = buildDataset(state.noisePct);
+        state.model = new MLP(1234567);
+        state.epoch = 0;
+        state.history = [];
+        state.running = autoStart;
+
+        noiseInfo.textContent =
+          state.noisePct === 0
+            ? "훈련 120개 모두 정상 정답 (노이즈 없음)"
+            : `훈련 120개 중 ${state.dataset.noisyCount}개 정답 반전`;
+
+        playPauseBtn.textContent = state.running ? "일시정지" : "학습 재개";
+
+        const initialMetrics = evaluateMetrics();
+        state.history.push(initialMetrics);
+        updateKPIs(initialMetrics);
+        drawBoundary();
+        drawChart();
+
+        if (state.running) {
+          loop();
+        }
+      }
+
+      function loop() {
+        if (!state.running || state.epoch >= MAX_EPOCHS) {
+          state.running = false;
+          playPauseBtn.textContent = state.epoch >= MAX_EPOCHS ? "완료됨" : "학습 재개";
+          if (state.history.length > 0) {
+            updateKPIs(state.history[state.history.length - 1]);
+          }
+          return;
+        }
+
+        // Run 2 epochs per animation frame for smooth 250-epoch playback (~2 seconds)
+        const steps = Math.min(2, MAX_EPOCHS - state.epoch);
+        for (let s = 0; s < steps; s++) {
+          state.model.trainEpoch(state.dataset.train, state.dropoutPct / 100);
+          state.epoch += 1;
+          const m = evaluateMetrics();
+          state.history.push(m);
+        }
+
+        updateKPIs(state.history[state.history.length - 1]);
+        drawBoundary();
+        drawChart();
+
+        if (state.epoch < MAX_EPOCHS && state.running) {
+          state.rafId = requestAnimationFrame(loop);
+        } else {
+          state.running = false;
+          playPauseBtn.textContent = state.epoch >= MAX_EPOCHS ? "완료됨" : "학습 재개";
+          updateKPIs(state.history[state.history.length - 1]);
+        }
+      }
+
+      function syncDropoutUI(val) {
+        state.dropoutPct = Number(val);
+        dropoutSlider.value = state.dropoutPct;
+        dropoutVal.textContent = `${state.dropoutPct}%`;
+        presetBtns.forEach((btn) => {
+          btn.classList.toggle("active", Number(btn.dataset.val) === state.dropoutPct);
+        });
+      }
+
+      dropoutSlider.addEventListener("input", (e) => {
+        syncDropoutUI(e.target.value);
+        resetSimulation(true);
+      });
+
+      presetBtns.forEach((btn) => {
+        btn.addEventListener("click", () => {
+          syncDropoutUI(btn.dataset.val);
+          resetSimulation(true);
+        });
+      });
+
+      noiseSlider.addEventListener("input", (e) => {
+        state.noisePct = Number(e.target.value);
+        noiseVal.textContent = `${state.noisePct}%`;
+        resetSimulation(true);
+      });
+
+      showTestToggle.addEventListener("change", (e) => {
+        state.showTest = e.target.checked;
+        drawBoundary();
+      });
+
+      playPauseBtn.addEventListener("click", () => {
+        if (state.epoch >= MAX_EPOCHS) {
+          resetSimulation(true);
+          return;
+        }
+        state.running = !state.running;
+        playPauseBtn.textContent = state.running ? "일시정지" : "학습 재개";
+        if (state.running) {
+          loop();
+        } else if (state.history.length > 0) {
+          updateKPIs(state.history[state.history.length - 1]);
+        }
+      });
+
+      resetBtn.addEventListener("click", () => {
+        resetSimulation(true);
+      });
+
+      window.addEventListener("resize", () => {
+        drawBoundary();
+        drawChart();
+      });
+
+      // Boot
+      syncDropoutUI(0);
+      resetSimulation(true);
+    })();
+  </script>
+</body>
+</html>
